@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1d4a7c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Beneficios CPS">
+  <link rel="apple-touch-icon" href="logo.png">
+  <title>Club de Beneficios CPS</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #f1f3f4; color: #202124; }
+    .wrap { max-width: 440px; margin: 0 auto; padding: 16px; }
+    .cabecera { text-align: center; margin: 0 0 14px; background: #fff; border-radius: 14px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .cabecera img { width: 120px; height: auto; display: block; margin: 0 auto 4px; }
+    .cabecera div { font-size: 17px; font-weight: bold; color: #1d4a7c; }
+    .card { background: #fff; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.08); overflow: hidden; margin-bottom: 14px; }
+    .pad { padding: 16px; }
+    .estado { padding: 24px 16px; text-align: center; color: #fff; position: relative; overflow: hidden; }
+    .ok { background: #188038; }
+    .no { background: #c5221f; }
+    .neutro { background: #1a73e8; }
+    .icono { font-size: 52px; line-height: 1; }
+    .titulo { font-size: 23px; font-weight: bold; margin-top: 8px; }
+    .sub { font-size: 15px; margin-top: 6px; opacity: .95; }
+    /* franja animada: una captura de pantalla no se mueve */
+    .ok::after { content: ""; position: absolute; top: 0; left: -40%; width: 40%; height: 100%;
+                 background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+                 animation: brillo 2.2s linear infinite; }
+    @keyframes brillo { to { left: 110%; } }
+    .nombre { font-size: 24px; font-weight: bold; }
+    .sector { color: #5f6368; margin-top: 4px; }
+    .comercio { margin-top: 14px; padding: 12px; background: #e6f4ea; border-radius: 8px; }
+    .comercio small { display: block; color: #5f6368; font-size: 12px; }
+    .comercio b { font-size: 19px; }
+    .comercio .ben { margin-top: 4px; color: #188038; font-weight: bold; }
+    .reloj { margin-top: 12px; padding: 10px; background: #f1f3f4; border-radius: 8px; text-align: center;
+             font-size: 22px; font-weight: bold; font-variant-numeric: tabular-nums; }
+    .reloj small { display: block; font-size: 11px; font-weight: normal; color: #5f6368; margin-top: 2px; }
+    label { display: block; font-size: 14px; margin: 10px 0 4px; }
+    input { width: 100%; padding: 12px; font-size: 18px; border: 1px solid #dadce0; border-radius: 8px; }
+    button { width: 100%; padding: 13px; font-size: 16px; border: none; border-radius: 8px; background: #1a73e8; color: #fff; font-weight: bold; margin-top: 14px; cursor: pointer; }
+    button:disabled { background: #9aa0a6; }
+    .msg { margin-top: 10px; text-align: center; font-size: 14px; color: #c5221f; min-height: 18px; }
+    .lista div { padding: 9px 0; border-top: 1px solid #eee; }
+    .lista div:first-child { border-top: none; }
+    .lista b { display: block; }
+    .lista span { color: #5f6368; font-size: 13px; }
+    h3 { margin: 0 0 8px; font-size: 16px; }
+    .nota { font-size: 13px; color: #5f6368; }
+    .aviso { background: #fef7e0; color: #7a5b00; border-radius: 10px; padding: 12px; font-size: 14px; margin-bottom: 14px; }
+    .oculto { display: none; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="cabecera">
+    <img src="logo.png" alt="CPS">
+    <div>Club de Beneficios</div>
+  </div>
+
+  <div id="avisoNavegador" class="aviso oculto">
+    Parece que abriste el link dentro de otra app. Para que tu celular quede activado,
+    tocá <b>⋯</b> o <b>Compartir</b> y elegí <b>Abrir en Safari / Chrome</b>.
+  </div>
+
+  <!-- Cargando -->
+  <div id="vCargando" class="card"><div class="estado neutro"><div class="titulo">Verificando…</div></div></div>
+
+  <!-- Validación OK -->
+  <div id="vOk" class="card oculto">
+    <div class="estado ok">
+      <div class="icono">✔</div>
+      <div class="titulo">EMPLEADO CPS</div>
+      <div class="sub" id="okSub"></div>
+    </div>
+    <div class="pad">
+      <div class="nombre" id="okNombre"></div>
+      <div class="sector" id="okSector"></div>
+      <div class="comercio" id="okComercio">
+        <small>Válido en</small>
+        <b id="okComercioNombre"></b>
+        <div class="ben" id="okBeneficio"></div>
+      </div>
+      <div class="reloj"><span id="reloj">--:--:--</span><small>La hora tiene que avanzar. Si está quieta, es una captura.</small></div>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div id="vError" class="card oculto">
+    <div class="estado no">
+      <div class="icono">✖</div>
+      <div class="titulo">NO VÁLIDO</div>
+    </div>
+    <div class="pad" style="text-align:center" id="errorMotivo"></div>
+  </div>
+
+  <!-- Activación -->
+  <div id="vActivar" class="card oculto">
+    <div class="estado neutro">
+      <div class="titulo">Activá tu celular</div>
+      <div class="sub">Se hace una sola vez</div>
+    </div>
+    <div class="pad">
+      <div class="nota" id="activarAviso"></div>
+      <label for="legajo">Legajo</label>
+      <input id="legajo" inputmode="numeric" autocomplete="off">
+      <label for="dni">DNI (sin puntos)</label>
+      <input id="dni" inputmode="numeric" autocomplete="off" maxlength="12">
+      <button id="btnActivar" type="button">Activar</button>
+      <div class="msg" id="activarMsg"></div>
+      <p class="nota">Tu legajo queda vinculado a este celular (uno solo por legajo). Si cambiás de celular, pedile a RRHH que te habilite el nuevo.</p>
+    </div>
+  </div>
+
+  <!-- Tip iPhone -->
+  <div id="vTipIos" class="aviso oculto">
+    💡 Tip: en Safari tocá <b>Compartir → Agregar a pantalla de inicio</b> para tener el Club como una app.
+  </div>
+
+  <!-- Comercios adheridos -->
+  <div id="vLista" class="card oculto">
+    <div class="pad">
+      <h3>Comercios adheridos</h3>
+      <div class="lista" id="lista"></div>
+      <p class="nota">Para usar un beneficio, escaneá el QR que está en la caja del comercio.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== CONFIGURACIÓN: URL de la web app de Google Apps Script (la que termina en /exec) =====
+  var API_URL = 'https://script.google.com/macros/s/AKfycbzvKE6dm4ZznbIVPuStTk56wBOAeT8rKOINao613xqAYCJC4-a-d81TzDyVHrYi1IWv/exec';
+  // ===========================================================================================
+
+  var CLAVE = 'cps_beneficios_token';
+  var LOCAL = (new URLSearchParams(location.search).get('local') || '').trim().toUpperCase();
+  var relojIniciado = false;
+
+  function $(id) { return document.getElementById(id); }
+  function mostrar(id) {
+    ['vCargando', 'vOk', 'vError', 'vActivar'].forEach(function (v) { $(v).classList.toggle('oculto', v !== id); });
+  }
+  function leerToken() { try { return localStorage.getItem(CLAVE); } catch (e) { return null; } }
+  function guardarToken(t) { try { localStorage.setItem(CLAVE, t); return localStorage.getItem(CLAVE) === t; } catch (e) { return false; } }
+  function borrarToken() { try { localStorage.removeItem(CLAVE); } catch (e) {} }
+  function error(motivo) { $('errorMotivo').textContent = motivo; mostrar('vError'); }
+
+  // POST en texto plano: no dispara preflight CORS y Apps Script lo acepta
+  function api(datos) {
+    return fetch(API_URL, { method: 'POST', body: JSON.stringify(datos), redirect: 'follow' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+
+  function pintarLista(comercios) {
+    var cont = $('lista');
+    cont.innerHTML = '';
+    if (!comercios || !comercios.length) return;
+    comercios.forEach(function (c) {
+      var div = document.createElement('div');
+      var b = document.createElement('b'); b.textContent = c.nombre;
+      var s = document.createElement('span'); s.textContent = c.beneficio + (c.direccion ? ' · ' + c.direccion : '');
+      div.appendChild(b); div.appendChild(s); cont.appendChild(div);
+    });
+    $('vLista').classList.remove('oculto');
+  }
+
+  function tick() {
+    var d = new Date();
+    $('reloj').textContent = d.toLocaleDateString('es-AR') + ' ' + d.toLocaleTimeString('es-AR');
+  }
+
+  function mostrarOk(v, comercio) {
+    $('okNombre').textContent = v.nombre;
+    $('okSector').textContent = v.sector;
+    if (v.comercio) {
+      $('okComercioNombre').textContent = v.comercio;
+      $('okBeneficio').textContent = v.beneficio;
+      $('okComercio').classList.remove('oculto');
+      $('okSub').textContent = 'Mostrale esta pantalla al cajero';
+      $('vLista').classList.add('oculto');
+    } else {
+      $('okComercio').classList.add('oculto');
+      $('okSub').textContent = 'Tu celular está activado';
+      if (esIOS() && !esStandalone()) $('vTipIos').classList.remove('oculto');
+    }
+    tick();
+    if (!relojIniciado) { setInterval(tick, 1000); relojIniciado = true; }
+    mostrar('vOk');
+  }
+
+  function cargar() {
+    mostrar('vCargando');
+    var token = leerToken();
+    api({ accion: 'estado', local: LOCAL, token: token || '' })
+      .then(function (r) {
+        if (r.error) return error(r.error);
+        pintarLista(r.comercios);
+        if (r.comercioInvalido) return error('Este QR no corresponde a un comercio adherido o el beneficio ya no está vigente.');
+        if (!token) {
+          $('activarAviso').textContent = r.comercio
+            ? 'Para usar el beneficio en ' + r.comercio.nombre + ', primero activá tu celular.' : '';
+          return mostrar('vActivar');
+        }
+        var v = r.validacion || {};
+        if (v.ok) return mostrarOk(v);
+        if (v.sinActivar) {
+          borrarToken();
+          $('activarAviso').textContent = v.motivo + ' Ingresá tu legajo y DNI para activarlo.';
+          return mostrar('vActivar');
+        }
+        error(v.motivo || 'No se pudo validar.');
+      })
+      .catch(function () { error('No se pudo conectar. Revisá la conexión a internet e intentá de nuevo.'); });
+  }
+
+  function activar() {
+    var legajo = $('legajo').value.trim();
+    var dni = $('dni').value.trim();
+    var msg = $('activarMsg');
+    if (!legajo || !dni) { msg.textContent = 'Completá legajo y DNI.'; return; }
+    $('btnActivar').disabled = true;
+    msg.textContent = 'Activando…';
+    api({ accion: 'activar', legajo: legajo, dni: dni })
+      .then(function (r) {
+        $('btnActivar').disabled = false;
+        if (r.error) { msg.textContent = r.error; return; }
+        msg.textContent = '';
+        if (!guardarToken(r.token)) {
+          error('Tu navegador no permite guardar la activación (¿modo privado/incógnito?). Abrí el link en el navegador normal.');
+          return;
+        }
+        cargar();
+      })
+      .catch(function () {
+        $('btnActivar').disabled = false;
+        msg.textContent = 'No se pudo conectar. Intentá de nuevo.';
+      });
+  }
+
+  function esIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent); }
+  function esStandalone() { return window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; }
+  function esNavegadorInterno() { return /FBAN|FBAV|Instagram|WhatsApp|Line\/|GSA\/|; wv\)/i.test(navigator.userAgent); }
+
+  // ---- Inicio ----
+  $('btnActivar').addEventListener('click', activar);
+  $('dni').addEventListener('keydown', function (e) { if (e.key === 'Enter') activar(); });
+  if (esNavegadorInterno()) $('avisoNavegador').classList.remove('oculto');
+  cargar();
+</script>
+</body>
+</html>
