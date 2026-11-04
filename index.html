@@ -128,6 +128,7 @@
       <p class="nota">Para usar un beneficio, escaneá el QR que está en la caja del comercio.</p>
     </div>
   </div>
+  <div id="diag" style="text-align:center;font-size:11px;color:#9aa0a6;margin-top:8px"></div>
 </div>
 
 <script>
@@ -143,9 +144,40 @@
   function mostrar(id) {
     ['vCargando', 'vOk', 'vError', 'vActivar'].forEach(function (v) { $(v).classList.toggle('oculto', v !== id); });
   }
-  function leerToken() { try { return localStorage.getItem(CLAVE); } catch (e) { return null; } }
-  function guardarToken(t) { try { localStorage.setItem(CLAVE, t); return localStorage.getItem(CLAVE) === t; } catch (e) { return false; } }
-  function borrarToken() { try { localStorage.removeItem(CLAVE); } catch (e) {} }
+  // La activación se guarda en DOS lugares (localStorage + cookie propia) por si el navegador borra uno
+  function lsGet() { try { return localStorage.getItem(CLAVE); } catch (e) { return null; } }
+  function lsSet(t) { try { localStorage.setItem(CLAVE, t); return localStorage.getItem(CLAVE) === t; } catch (e) { return false; } }
+  function ckGet() { var m = document.cookie.match(new RegExp('(?:^|; )' + CLAVE + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : null; }
+  function ckSet(t) {
+    try { document.cookie = CLAVE + '=' + encodeURIComponent(t) + '; max-age=34560000; path=/; SameSite=Lax; Secure'; } catch (e) {}
+    return ckGet() === t;
+  }
+  function leerToken() {
+    var a = lsGet(), b = ckGet(), t = a || b;
+    if (t && !a) lsSet(t);   // repara el que falte
+    if (t && !b) ckSet(t);
+    return t;
+  }
+  function guardarToken(t) { var a = lsSet(t), b = ckSet(t); return a || b; }
+  function borrarToken() {
+    try { localStorage.removeItem(CLAVE); } catch (e) {}
+    try { document.cookie = CLAVE + '=; max-age=0; path=/; SameSite=Lax; Secure'; } catch (e) {}
+  }
+
+  // ---- Diagnóstico (línea gris al pie) ----
+  var DIAG = (function () {
+    var visitas = 0;
+    try { visitas = (parseInt(localStorage.getItem('cps_visitas') || '0', 10) || 0) + 1; localStorage.setItem('cps_visitas', String(visitas)); } catch (e) { visitas = -1; }
+    return { visitas: visitas, ls: !!lsGet(), ck: !!ckGet() };
+  })();
+  function pintarDiag() {
+    var ua = navigator.userAgent;
+    var nav = /CriOS/.test(ua) ? 'Chrome iOS' : /FxiOS/.test(ua) ? 'Firefox iOS' : /EdgiOS/.test(ua) ? 'Edge iOS'
+      : /iPhone|iPad/.test(ua) ? (/Safari/.test(ua) ? 'Safari' : 'App/visor iOS') : /Android/.test(ua) ? 'Android' : 'PC';
+    if (esNavegadorInterno()) nav += ' (dentro de app)';
+    $('diag').textContent = 'diag v4.1 · ' + nav + ' · aperturas en este navegador: ' + (DIAG.visitas < 0 ? 'no guarda' : DIAG.visitas) +
+      ' · activación encontrada: ' + (DIAG.ls ? 'A' : '-') + (DIAG.ck ? 'B' : '-');
+  }
   function error(motivo) { $('errorMotivo').textContent = motivo; mostrar('vError'); }
 
   // POST en texto plano: no dispara preflight CORS y Apps Script lo acepta
@@ -248,6 +280,7 @@
   $('btnActivar').addEventListener('click', activar);
   $('dni').addEventListener('keydown', function (e) { if (e.key === 'Enter') activar(); });
   if (esNavegadorInterno()) $('avisoNavegador').classList.remove('oculto');
+  pintarDiag();
   cargar();
 </script>
 </body>
