@@ -47,7 +47,8 @@
     .lista div { padding: 9px 0; border-top: 1px solid #eee; }
     .lista div:first-child { border-top: none; }
     .lista b { display: block; }
-    .lista span { color: #5f6368; font-size: 13px; }
+    .lista span { color: #5f6368; font-size: 13px; line-height: 1.45; }
+    .lista small { color: #80868b; font-size: 12px; }
     h3 { margin: 0 0 8px; font-size: 16px; }
     .nota { font-size: 13px; color: #5f6368; }
     .aviso { background: #fef7e0; color: #7a5b00; border-radius: 10px; padding: 12px; font-size: 14px; margin-bottom: 14px; }
@@ -105,6 +106,10 @@
     </div>
     <div class="pad">
       <div class="nota" id="activarAviso"></div>
+      <div class="aviso oculto" id="avisoIos" style="margin:10px 0 0">
+        📷 <b>iPhone:</b> escaneá los QR siempre con la <b>app Cámara</b>, no con el escáner del Centro de Control
+        (ese no guarda la activación). Si ves la dirección arriba y no la barra de Safari, tocá la dirección para abrir en Safari.
+      </div>
       <label for="legajo">Legajo</label>
       <input id="legajo" inputmode="numeric" autocomplete="off">
       <label for="dni">DNI (sin puntos)</label>
@@ -123,9 +128,9 @@
   <!-- Comercios adheridos -->
   <div id="vLista" class="card oculto">
     <div class="pad">
-      <h3>Comercios adheridos</h3>
+      <h3 id="vListaTitulo">Comercios adheridos</h3>
       <div class="lista" id="lista"></div>
-      <p class="nota">Para usar un beneficio, escaneá el QR que está en la caja del comercio.</p>
+      <p class="nota" id="vListaNota">Para usar un beneficio, escaneá el QR que está en la caja del comercio.</p>
     </div>
   </div>
   <div id="diag" style="text-align:center;font-size:11px;color:#9aa0a6;margin-top:8px"></div>
@@ -175,7 +180,7 @@
     var nav = /CriOS/.test(ua) ? 'Chrome iOS' : /FxiOS/.test(ua) ? 'Firefox iOS' : /EdgiOS/.test(ua) ? 'Edge iOS'
       : /iPhone|iPad/.test(ua) ? (/Safari/.test(ua) ? 'Safari' : 'App/visor iOS') : /Android/.test(ua) ? 'Android' : 'PC';
     if (esNavegadorInterno()) nav += ' (dentro de app)';
-    $('diag').textContent = 'diag v4.1 · ' + nav + ' · aperturas en este navegador: ' + (DIAG.visitas < 0 ? 'no guarda' : DIAG.visitas) +
+    $('diag').textContent = 'diag v4.3 · ' + nav + ' · aperturas en este navegador: ' + (DIAG.visitas < 0 ? 'no guarda' : DIAG.visitas) +
       ' · activación encontrada: ' + (DIAG.ls ? 'A' : '-') + (DIAG.ck ? 'B' : '-');
   }
   function error(motivo) { $('errorMotivo').textContent = motivo; mostrar('vError'); }
@@ -193,7 +198,12 @@
     comercios.forEach(function (c) {
       var div = document.createElement('div');
       var b = document.createElement('b'); b.textContent = c.nombre;
-      var s = document.createElement('span'); s.textContent = c.beneficio + (c.direccion ? ' · ' + c.direccion : '');
+      var s = document.createElement('span');
+      String(c.beneficio || '').split(/\.\s+(?=\S)/).forEach(function (linea, i, arr) {
+        if (i) s.appendChild(document.createElement('br'));
+        s.appendChild(document.createTextNode(linea + (i < arr.length - 1 ? '.' : '')));
+      });
+      if (c.direccion) { var d = document.createElement('small'); d.textContent = '📍 ' + c.direccion; s.appendChild(document.createElement('br')); s.appendChild(d); }
       div.appendChild(b); div.appendChild(s); cont.appendChild(div);
     });
     $('vLista').classList.remove('oculto');
@@ -276,12 +286,33 @@
   function esStandalone() { return window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; }
   function esNavegadorInterno() { return /FBAN|FBAV|Instagram|WhatsApp|Line\/|GSA\/|; wv\)/i.test(navigator.userAgent); }
 
+  // ---- Modo listado (?lista=1): solo muestra los comercios adheridos ----
+  function cargarListado() {
+    ['vCargando', 'vOk', 'vError', 'vActivar'].forEach(function (v) { $(v).classList.add('oculto'); });
+    $('vListaTitulo').textContent = 'Comercios adheridos';
+    $('vListaNota').textContent = 'Para usar un beneficio, escaneá con la app Cámara el QR que está en la caja del comercio.';
+    $('lista').textContent = 'Cargando…';
+    $('vLista').classList.remove('oculto');
+    api({ accion: 'estado', local: '', token: '' })
+      .then(function (r) {
+        if (r.error || !r.comercios) throw new Error();
+        pintarLista(r.comercios);
+        if (!r.comercios.length) $('lista').textContent = 'Todavía no hay comercios adheridos.';
+      })
+      .catch(function () { $('lista').textContent = 'No se pudo cargar el listado. Revisá la conexión e intentá de nuevo.'; });
+  }
+
   // ---- Inicio ----
   $('btnActivar').addEventListener('click', activar);
   $('dni').addEventListener('keydown', function (e) { if (e.key === 'Enter') activar(); });
-  if (esNavegadorInterno()) $('avisoNavegador').classList.remove('oculto');
-  pintarDiag();
-  cargar();
+  if (/[?&]diag=1/.test(location.search)) pintarDiag();
+  if (/[?&]lista=1/.test(location.search)) {
+    cargarListado();
+  } else {
+    if (esIOS()) $('avisoIos').classList.remove('oculto');
+    if (esNavegadorInterno()) $('avisoNavegador').classList.remove('oculto');
+    cargar();
+  }
 </script>
 </body>
 </html>
